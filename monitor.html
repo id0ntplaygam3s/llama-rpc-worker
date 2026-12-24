@@ -218,6 +218,19 @@ async function updateHW(){
     if(d.disk)document.getElementById('diskPercent').textContent=d.disk.percent+'%';
   }catch(e){}}
 
+// Model-name fallback: this llama.cpp generation's /metrics carries no model
+// series, so ask /v1/models instead (served since b11869). Self-stops once
+// modelInfo is set; safe to call every cycle.
+async function detectModel(){
+  if(modelInfo)return;
+  try{
+    const r=await fetch(SERVER+'/v1/models');
+    const j=await r.json();
+    const id=j.data&&j.data[0]&&j.data[0].id;
+    if(id){modelInfo=id;document.getElementById('title').textContent='⚡ '+modelInfo+' — llama.cpp Monitor'}
+  }catch(e){}
+}
+
 // ── Main update loop ───────────────────────────────────────────
 async function update(){
   const st=document.getElementById('status');
@@ -231,8 +244,12 @@ async function update(){
 
   // Auto-detect slots on first successful fetch
   if(numSlots===0&&slots.length>0){initSlots(slots.length)}
+  if(!modelInfo)detectModel()
 
-  const g=k=>{const m=metrics.match(new RegExp(k+'\\s+([\\d.]+)'));return m?parseFloat(m[1]):0};
+  // Label-tolerant numeric parse: matches both "metric VALUE" and
+  // "metric{labels} VALUE" (Prometheus text carries label blocks on most
+  // series). First match wins; the value pattern also accepts exponent form.
+  const g=k=>{const m=metrics.match(new RegExp(k+'(?:\\{[^}]*\\})?\\s+([-+0-9.eE]+)'));return m?parseFloat(m[1]):0};
   const genTps=g('llamacpp:predicted_tokens_seconds');
   const promptTps=g('llamacpp:prompt_tokens_seconds');
   const totalGen=g('llamacpp:tokens_predicted_total');
