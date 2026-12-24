@@ -4,7 +4,7 @@ Hardware metrics sidecar for llama.cpp Monitor.
 Provides GPU, CPU, RAM, and disk stats via a simple HTTP endpoint.
 
 Usage:
-  pip install flask psutil gputil
+  pip install flask psutil
   python3 hw-metrics.py --port 8083
 """
 
@@ -13,12 +13,14 @@ import json
 import subprocess
 import psutil
 from flask import Flask, jsonify
-from flask_cors import cross_origin
 
 app = Flask(__name__)
 
+# Seed the CPU% baseline so the first /hw reading isn't a meaningless 0.0.
+psutil.cpu_percent(interval=None)
+
 def get_gpu_info():
-    """Get NVIDIA GPU metrics via nvidia-smi."""
+    """Get NVIDIA GPU metrics via nvidia-smi (GPU 0 only; extra GPUs are ignored)."""
     try:
         result = subprocess.run(
             ['nvidia-smi', '--query-gpu=utilization.gpu,temperature.gpu,power.draw,power.limit,'
