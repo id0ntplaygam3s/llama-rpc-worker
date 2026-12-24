@@ -69,7 +69,19 @@ def run_bench(a):
             rows.append(row)
             print(f"  ctx {size:>6} run {i}: prompt {row['pp_tps']:>7} tok/s "
                   f"({row['pp_s']}s) | gen {row['tg_tps']:>6} tok/s ({row['gen_tokens']} tok)")
+    # Keep any leading "# context header" lines from a previous run: the
+    # committed results-*.csv carry model/hardware provenance comments.
+    header = []
+    try:
+        with open(a.out) as f:
+            for line in f:
+                if not line.startswith("#"):
+                    break
+                header.append(line)
+    except OSError:
+        pass
     with open(a.out, "w", newline="") as f:
+        f.writelines(header)
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
@@ -90,17 +102,20 @@ def mean(rows, key):
 
 def compare(a_path, b_path):
     a, b = load(a_path), load(b_path)
+    common = sorted(set(a) & set(b))
+    if not common:
+        sys.exit("No prompt sizes in common - the two files share no context sizes.")
     print(f"A = {a_path}   B = {b_path}\n")
     print(f"{'ctx':>7} | {'prompt A':>9} {'prompt B':>9} {'B vs A':>8} | "
           f"{'gen A':>7} {'gen B':>7} {'B vs A':>8}")
-    for size in sorted(set(a) & set(b)):
+    for size in common:
         pa, pb = mean(a[size], "pp_tps"), mean(b[size], "pp_tps")
         ga, gb = mean(a[size], "tg_tps"), mean(b[size], "tg_tps")
         print(f"{size:>7} | {pa:>9.1f} {pb:>9.1f} {100*(pb/pa-1):>+7.1f}% | "
               f"{ga:>7.1f} {gb:>7.1f} {100*(gb/ga-1):>+7.1f}%")
     print("\n(tok/s, higher is better; B vs A is the change when using B)")
     # Example turn: 2000 new prompt tokens + 1000 generated, at the largest common depth
-    size = max(set(a) & set(b))
+    size = common[-1]
     for name, d in (("A", a), ("B", b)):
         t = 2000 / mean(d[size], "pp_tps") + 1000 / mean(d[size], "tg_tps")
         print(f"Estimated time for a turn with 2000 new prompt + 1000 generated tokens "
