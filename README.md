@@ -35,7 +35,7 @@ Then connect your Windows coordinator with `--rpc <worker-ip>:50052` (full flag 
 - [Benchmark results](#benchmark-results)
   - [Setup](#setup)
   - [What was tested](#what-was-tested)
-  - [Full results](#full-results)
+  - [Full results](#full-results-mean-of-5-runs)
   - [Visual comparison](#visual-comparison)
   - [Key findings](#key-findings)
   - [Recommendation](#recommendation)
