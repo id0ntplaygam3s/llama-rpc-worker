@@ -250,8 +250,14 @@ STUBEOF
 RUN gcc -shared -fPIC -o /usr/local/cuda/lib64/stubs/libcuda.so /tmp/cuda_driver_stub.c && \
     ln -sf libcuda.so /usr/local/cuda/lib64/stubs/libcuda.so.1
 
-ARG LLAMA_TAG=b11869
-RUN git clone --depth 1 --branch ${LLAMA_TAG} https://github.com/ggml-org/llama.cpp /src
+# The llama.cpp pin is single-sourced from the VERSION file (repo root): the
+# Docker build and the CI image tags both read it. Bumping it must stay in
+# lockstep with the Windows coordinator build - see AGENTS.md rule 1.
+COPY VERSION /tmp/llama-version
+ARG LLAMA_TAG
+RUN tag="${LLAMA_TAG:-$(tr -d '[:space:]' < /tmp/llama-version)}" && \
+    echo "llama.cpp pin: ${tag}" && \
+    git clone --depth 1 --branch "${tag}" https://github.com/ggml-org/llama.cpp /src
 
 WORKDIR /src
 

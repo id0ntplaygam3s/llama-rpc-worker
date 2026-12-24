@@ -3,12 +3,8 @@ name: Build and Push RPC Server
 on:
   push:
     branches: [master]
-    paths: ['Dockerfile']
+    paths: ['Dockerfile', 'VERSION']
   workflow_dispatch:
-
-env:
-  IMAGE_NAME: rpc-b11869
-  LLAMA_TAG: b11869
 
 jobs:
   build:
@@ -19,6 +15,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # VERSION is the single source for the llama.cpp pin: the Dockerfile
+      # reads it too (COPY + clone), and the image name/tags derive from it.
+      - name: Read version
+        id: version
+        run: echo "tag=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -37,10 +39,10 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          build-args: |
-            LLAMA_TAG=${{ env.LLAMA_TAG }}
           platforms: linux/amd64
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
           push: true
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ env.LLAMA_TAG }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:${{ steps.version.outputs.tag }}

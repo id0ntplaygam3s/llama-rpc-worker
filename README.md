@@ -245,7 +245,7 @@ docker build -t rpc-b11869 .
 ```
 
 Or trigger a rebuild via GitHub Actions: pushes rebuild the image automatically only when
-`Dockerfile` itself changes; use `workflow_dispatch` (Actions tab) for everything else.
+`Dockerfile` or `VERSION` changes; use `workflow_dispatch` (Actions tab) for everything else.
 
 ## Notes
 
