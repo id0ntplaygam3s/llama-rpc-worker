@@ -2,8 +2,28 @@
 
 Prebuilt Docker image of the llama.cpp RPC server with CUDA GPU acceleration, built from the same commit as the Windows `llama-server.exe` binary.
 
+Applies to: llama.cpp build `b11869` (commit `d327bf1f0`) · CUDA 12.4 · NVIDIA Ampere sm_86 GPUs only — see [Hardware requirements](#hardware-requirements).
+
+## Quick start
+
+Run the worker on a Linux machine with an NVIDIA Ampere (sm_86) GPU:
+
+```bash
+docker run -d \
+  --name llama-rpc-worker \
+  --gpus all \
+  --restart unless-stopped \
+  -p 50052:50052 \
+  id0ntplaygam3s/rpc-b11869:latest \
+  -H 0.0.0.0 -p 50052
+```
+
+Then connect your Windows coordinator with `--rpc <worker-ip>:50052` (full flag example:
+[Usage](#usage)).
+
 ## Table of contents
 
+- [Quick start](#quick-start)
 - [Why this image](#why-this-image)
 - [Hardware requirements](#hardware-requirements)
 - [Image](#image)
@@ -21,12 +41,13 @@ Prebuilt Docker image of the llama.cpp RPC server with CUDA GPU acceleration, bu
   - [Recommendation](#recommendation)
   - [Caveats](#caveats)
 - [Benchmark your own setup](#benchmark-your-own-setup)
-  - [Quick start](#quick-start)
+  - [Run the benchmark](#run-the-benchmark)
   - [bench.py options](#benchpy-options)
   - [Compare output](#compare-output)
   - [Tips](#tips)
 - [Building from source](#building-from-source)
 - [Notes](#notes)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## Why this image
@@ -194,7 +215,7 @@ Markers show the mean of 5 runs; bars show the min–max range across runs.
 
 The `benchmark/` folder contains `bench.py` (Python 3, standard library only — no `pip` installs needed) which sends identical fixed-length prompts to a running `llama-server` and prints prompt and generation speed for each context size, writing a CSV.
 
-### Quick start
+### Run the benchmark
 
 1. **Edit the variables** at the top of `benchmark/bench-single.bat` and `benchmark/bench-dual.bat` (llama.cpp folder, model path, Python path, RPC address).
 2. **Close other `llama-server` instances** and any client using the GPU (the batch files run `taskkill` on `llama-server.exe`, which stops **all** running `llama-server` processes).
@@ -254,6 +275,12 @@ Or trigger a rebuild via GitHub Actions: pushes rebuild the image automatically 
 - Compatible with Windows `llama-server.exe` build 11869 (commit `d327bf1f0`)
 - With `--fit on`, `--tensor-split` is ignored or overridden. For manual placement use `--fit off` with `-ngl`, `--n-cpu-moe` or `-ot`.
 - Dual-GPU needs the RPC worker reachable on port 50052 before `llama-server` starts.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, verification commands, and commit/PR
+conventions. Changes land through pull requests against `master` (linear history;
+squash- or rebase-merged).
 
 ## License
 
