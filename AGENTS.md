@@ -28,6 +28,8 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
   regenerate charts via `generate-charts.py`; keep the `#` context headers when editing CSVs.
 - `.github/workflows/build.yml` — reads `VERSION`; pushes `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}`
   to Docker Hub; fires on pushes touching `Dockerfile` or `VERSION` (or manual dispatch).
+- `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.gitignore` — repo standards added
+  2026-12-24: contribution process, PR checklist, ignore rules (Python caches, bench.py scratch CSVs).
 - `LICENSE` — **PolyForm Noncommercial 1.0.0**. Non-commercial use only; don't suggest relicensing
   without the owner.
 
@@ -45,6 +47,56 @@ There is no test suite, linter config, or package manifest. What exists:
 - CI fires only on pushes touching `Dockerfile` or `VERSION` (or manual dispatch) and pushes to Docker Hub —
   **never trigger or simulate a push to master lightly**; those edits on master publish an image.
 
+## Before opening a PR
+
+- `python3 -m py_compile hw-metrics.py benchmark/bench.py benchmark/generate-charts.py` passes.
+- If `Dockerfile` or `VERSION` changed: full `docker build` plus the post-build `ldd`/`readelf`
+  checks above (no `libcuda` NEEDED). Never merge on assumption — CI publishes on `master` pushes
+  touching those files.
+- Docs updated if config, API or UI changed; relative links and anchors resolve.
+- Benchmark CSV/PNG changes: methodology unchanged or the matrix re-run; charts regenerated via
+  `benchmark/generate-charts.py`; `#` headers kept.
+- No secrets, tokens, or real hostnames/IPs in the diff.
+- PR template filled in (`.github/PULL_REQUEST_TEMPLATE.md`).
+
+## Commits and PR titles
+
+- Format: `<area>: <what>`, imperative mood, ≤ 72 characters. Areas in use: `build`, `ci`, `fix`,
+  `docs`, `chore`; use `feat` for a new user-facing capability.
+- Bodies only when they add durable context (rationale, trade-offs) — no test-run narration, no
+  counts, no temporary state.
+- No opaque suffixes that reference docs outside the repo (`(F#)`/`(V#)` style): future readers
+  cannot resolve them. Put `_discovery/` references in PR bodies or in this file instead.
+- Merge commits keep GitHub's default subject (`Merge pull request #N ...`).
+
+## Pull request description
+
+Use the template (`.github/PULL_REQUEST_TEMPLATE.md`): what/why, type of change, checklist
+(checks run, docs updated if config/API/UI changed, benchmark-data handling, no secrets), notes
+for reviewers. Branch from `master`, PR against `master`; squash- or rebase-merge (linear history
+is enforced); resolve conversations before merging.
+
+## Documentation routing
+
+| Topic | Where |
+|---|---|
+| User-facing docs + benchmark results | `README.md` — front door (applies-to, quick start, hardware, usage); the benchmark deep-dive stays here by decision (2026-12-24) |
+| Contribution process | `CONTRIBUTING.md` |
+| Agent guidance + hard rules | `AGENTS.md` (this file) |
+| PR checklist | `.github/PULL_REQUEST_TEMPLATE.md` |
+| Benchmark results data | `benchmark/results-*.csv` + chart PNGs (regenerate via `generate-charts.py`) |
+| Working notes (findings, roadmap) | `../_discovery/` — outside the repo, never commit |
+
+There is no `docs/` tree by design: for a 15-file repo, light-touch documentation was the agreed
+standard (2026-12-24 audit). Don't create one without the owner.
+
+## Releases
+
+The repo has no version, tags, releases, or changelog of its own (N/A by decision, 2026-12-24).
+"Release" means the CI Docker Hub publish: `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}`,
+triggered by pushes to `master` touching `Dockerfile`/`VERSION`, or by manual dispatch. Never tag,
+release, or trigger a publish without explicit owner approval.
+
 ## Hard rules
 
 1. **Never bump the llama.cpp pin (`VERSION`) casually.** The pin must stay in lockstep with the Windows
@@ -59,7 +111,8 @@ There is no test suite, linter config, or package manifest. What exists:
 4. **No model-server starts / GPU-heavy runs without asking the owner** — local LLMs hold RAM/VRAM.
    Verification recipes that need a live llama-server are queued in `../_discovery/ROADMAP.md` §0.
 5. **No external service calls without asking** (GitHub API/releases, Docker Hub pulls, clones, …).
-   The 2026-12-24 verification round was explicitly owner-approved; ask before the next round.
+   The 2026-12-24 verification round and the standards work (history rewrite + standards PR) were
+   explicitly owner-approved; ask before the next round.
 6. **Keep the binary free of libcuda.** The build uses `-DGGML_CUDA_NO_VMM=ON` (2026-12-24, FINDINGS
    F6/V3): VMM is the only driver-API user and is de-facto unused by this workload, so the binary links
    no `CUDA::cuda_driver` at all; the driver is loaded at runtime by libcudart via
@@ -67,13 +120,18 @@ There is no test suite, linter config, or package manifest. What exists:
    the worker fleet. After any build-affecting change, confirm with `readelf -d`: no libcuda NEEDED.
 7. Don't commit secrets; the workflow references GitHub secrets only. Don't print token values.
 8. Repo is licensed PolyForm Noncommercial — keep contributions/issues advice consistent with that.
+9. **Agents land changes through pull requests only** — never push `master` directly and never
+   force-push (owner-gated; the 2026-12-24 rewrite force-push was explicitly approved). Linear
+   history is enforced on `master`: PRs squash- or rebase-merge.
 
 ## Known state (updated 2026-12-24)
 
-- The 2026-12-24 review follow-up round is complete: 7 commits on top of `0dc935a` on `master`
-  (README F5, hw-metrics F2/F7, bench.py F8, monitor.html F3/V1, VERSION single-sourcing F9,
-  NO_VMM stub removal F6/V3, this file) — pushed; CI published
-  `id0ntplaygam3s/rpc-b11869:{latest,b11869}`.
+- 2026-12-24: **history rewrite landed** — message-only (26 subjects brought into the `<area>:`
+  convention; opaque `(F#)`/`(V#)` suffixes dropped), 37 commits, final tree byte-identical;
+  mirror backup kept outside the repo. Pre-rewrite SHAs (e.g. `0dc935a`) are gone — cite new ones.
+- 2026-12-24: **standards round** (branch `chore/repo-standards` → PR against `master`):
+  `.gitignore`, `CONTRIBUTING.md`, PR template, README front door (applies-to line, quick start,
+  contributing pointer), and the template merge into this file.
 - Findings status: F1 docs-fixed (multi-arch = owner decision), F2–F10 resolved or superseded.
   Detail + evidence: `../_discovery/FINDINGS.md`; queue: `../_discovery/ROADMAP.md`.
 - Known nit (documented, deliberately not fixed): the binary's RUNPATH ends in an empty entry
@@ -90,4 +148,4 @@ There is no test suite, linter config, or package manifest. What exists:
 - Benchmark methodology is sacred-ish: fixed seed 42, `cache_prompt:false`, `ignore_eos`, temp 0,
   server-reported timings, 5 runs. Changing `bench.py` semantics invalidates committed results —
   re-run the matrix or clearly label new CSVs.
-- Commit style: short imperative subject lines (see `git log`); docs changes say what changed.
+- Commits and PRs: see *Commits and PR titles*, *Before opening a PR*, and *Pull request description*.

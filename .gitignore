@@ -1,0 +1,8 @@
+# Python bytecode and caches
+__pycache__/
+*.pyc
+
+# bench.py scratch output (--out defaults to results.csv in the CWD).
+# The curated benchmark data in benchmark/results-*.csv is tracked and
+# unaffected; use `git add -f` if you deliberately commit a new CSV.
+results*.csv
