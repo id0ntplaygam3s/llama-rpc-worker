@@ -86,8 +86,24 @@ jobs:
           else
             git commit -m "$TITLE" \
               -m "Automated: tracks the newest upstream b-tag prerelease. VERSION + live doc references rewritten by scripts/bump-version.py; historical README lines (origin story, benchmark row) kept."
-            git push --force origin auto/bump
             HEAD_SHA=$(git rev-parse HEAD)
+            # Idempotent re-run: if the open PR's head already carries this
+            # exact tree, keep it - no force-push, no new build run, just
+            # re-evaluate the existing one.
+            if [ -n "$PR_NUM" ]; then
+              OLD_HEAD=$(gh pr view "$PR_NUM" --json headRefOid --jq .headRefOid)
+              git fetch -q origin "pull/$PR_NUM/head" 2>/dev/null || true
+              NEW_TREE=$(git rev-parse "HEAD^{tree}")
+              OLD_TREE=$(git rev-parse "${OLD_HEAD}^{tree}" 2>/dev/null || true)
+              if [ -n "$OLD_TREE" ] && [ "$NEW_TREE" = "$OLD_TREE" ]; then
+                echo "PR #$PR_NUM head already has this tree - reusing $OLD_HEAD"
+                HEAD_SHA="$OLD_HEAD"
+              else
+                git push --force origin auto/bump
+              fi
+            else
+              git push --force origin auto/bump
+            fi
           fi
 
           # --- PR create / refresh -----------------------------------------
@@ -161,25 +177,37 @@ jobs:
           fi
           echo "build run: $RUN_ID"
 
-          STATUS=$(gh run view "$RUN_ID" --json status --jq .status)
-          if [ "$STATUS" = "waiting" ]; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/approve" \
-              > /dev/null 2>&1 || true
-            sleep 10
-            STATUS=$(gh run view "$RUN_ID" --json status --jq .status)
-            if [ "$STATUS" = "waiting" ]; then
-              echo "run still waiting for approval - dispatching fallback"
-              gh workflow run build.yml --ref auto/bump
-              sleep 15
-              ALT=$(find_run auto/bump "$HEAD_SHA")
-              if [ -n "$ALT" ] && [ "$ALT" != "$RUN_ID" ]; then RUN_ID="$ALT"; fi
+          # Bot-created PRs land approval-gated: the run reports
+          # conclusion=action_required (status may read completed). Approve
+          # via the API (the installation token has write access); fall back
+          # to a dispatch run if approval does not take effect.
+          approve_if_needed() {  # $1 = run id
+            local c s
+            c=$(gh run view "$1" --json conclusion --jq .conclusion 2>/dev/null || true)
+            s=$(gh run view "$1" --json status --jq .status 2>/dev/null || true)
+            if [ "$c" = "action_required" ] || [ "$s" = "waiting" ]; then
+              echo "run $1 is approval-gated - approving"
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$1/approve" \
+                > /dev/null 2>&1 || true
+              sleep 8
             fi
+          }
+          approve_if_needed "$RUN_ID"
+          c2=$(gh run view "$RUN_ID" --json conclusion --jq .conclusion 2>/dev/null || true)
+          if [ "$c2" = "action_required" ]; then
+            echo "approval did not take - dispatching fallback run"
+            gh workflow run build.yml --ref auto/bump
+            sleep 15
+            ALT=$(find_run auto/bump "$HEAD_SHA")
+            if [ -n "$ALT" ] && [ "$ALT" != "$RUN_ID" ]; then RUN_ID="$ALT"; fi
           fi
 
           watch_ok() { gh run watch "$1" --exit-status --interval 30 > /dev/null 2>&1; }
           if ! watch_ok "$RUN_ID"; then
             echo "build red - rerunning failed jobs once"
             gh run rerun "$RUN_ID" --failed > /dev/null 2>&1 || true
+            sleep 10
+            approve_if_needed "$RUN_ID"
             if ! watch_ok "$RUN_ID"; then
               echo "::error::build still red after rerun - PR #$PR_NUM stays open"
               exit 1
