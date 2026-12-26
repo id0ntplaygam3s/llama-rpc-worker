@@ -8,14 +8,14 @@ exist: they live one level up, at `../_discovery/` (workspace root, outside the 
 
 Prebuilt Docker image of the **llama.cpp RPC server** (`ggml-rpc-server`, CUDA) so a second machine's
 GPU joins inference as a remote peer. The image exists for one reason: **version lockstep** with the
-Windows `llama-server.exe` coordinator (llama.cpp build `b11869`, commit `d327bf1f0`) — mismatched
+Windows `llama-server.exe` coordinator (llama.cpp build `b13721`, commit `9835ebd03`) — mismatched
 builds crash RPC connections. Deployment: worker container on Linux (Docker/TrueNAS SCALE) listening on
 TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitoring kit
 (`hw-metrics.py` + `monitor.html` + bat files) and a benchmark harness (`benchmark/`) come along.
 
 ## Layout
 
-- `VERSION` — **the single source of the llama.cpp pin** (e.g. `b11869`). The Dockerfile clones that
+- `VERSION` — **the single source of the llama.cpp pin** (e.g. `b13721`). The Dockerfile clones that
   tag; CI derives the image name/tags from it. Bump it in exactly one place.
 - `Dockerfile` — two-stage build (CUDA 12.4 devel → runtime). Builds with `-DGGML_CUDA_NO_VMM=ON` so
   the binary carries **no libcuda dependency** (hard rule 6); clones llama.cpp at the `VERSION` tag;
@@ -46,7 +46,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
 
 There is no test suite, linter config, or package manifest. What exists:
 
-- `docker build -t rpc-b11869 .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
+- `docker build -t rpc-b13721 .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
 - `python3 -m py_compile hw-metrics.py benchmark/bench.py benchmark/generate-charts.py` — cheap syntax check.
 - `python3 scripts/bump-version.py --to "$(cat VERSION)" --check` — docs-lockstep gate (what CI
   runs); `--to <new-tag> --to-commit <sha> --dry-run` previews a pin bump.

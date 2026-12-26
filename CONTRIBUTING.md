@@ -31,10 +31,10 @@ python3 benchmark/bench.py --help
 If you changed `Dockerfile` or `VERSION`:
 
 ```bash
-docker build -t rpc-b11869 .
-docker run --rm --entrypoint sh rpc-b11869 -c 'ldd /usr/local/bin/ggml-rpc-server'
+docker build -t rpc-b13721 .
+docker run --rm --entrypoint sh rpc-b13721 -c 'ldd /usr/local/bin/ggml-rpc-server'
 # readelf is not in the runtime image - copy the binary out and read it on the host:
-cid=$(docker create rpc-b11869)
+cid=$(docker create rpc-b13721)
 docker cp "$cid:/usr/local/bin/ggml-rpc-server" /tmp/ggml-rpc-server
 docker rm "$cid" > /dev/null
 readelf -d /tmp/ggml-rpc-server | grep NEEDED

@@ -2,7 +2,7 @@
 
 Prebuilt Docker image of the llama.cpp RPC server with CUDA GPU acceleration, built from the same commit as the Windows `llama-server.exe` binary.
 
-Applies to: llama.cpp build `b11869` (commit `d327bf1f0`) · CUDA 12.4 · NVIDIA Ampere sm_86 GPUs only — see [Hardware requirements](#hardware-requirements).
+Applies to: llama.cpp build `b13721` (commit `9835ebd03`) · CUDA 12.4 · NVIDIA Ampere sm_86 GPUs only — see [Hardware requirements](#hardware-requirements).
 
 ## Quick start
 
@@ -14,7 +14,7 @@ docker run -d \
   --gpus all \
   --restart unless-stopped \
   -p 50052:50052 \
-  id0ntplaygam3s/rpc-b11869:latest \
+  id0ntplaygam3s/rpc-b13721:latest \
   -H 0.0.0.0 -p 50052
 ```
 
@@ -63,7 +63,7 @@ This Docker image runs on **NVIDIA Ampere sm_86 GPUs** — RTX 30-series and RTX
 ## Image
 
 ```
-id0ntplaygam3s/rpc-b11869:latest
+id0ntplaygam3s/rpc-b13721:latest
 ```
 
 ## Usage
@@ -76,7 +76,7 @@ docker run -d \
   --gpus all \
   --restart unless-stopped \
   -p 50052:50052 \
-  id0ntplaygam3s/rpc-b11869:latest \
+  id0ntplaygam3s/rpc-b13721:latest \
   -H 0.0.0.0 -p 50052
 ```
 
@@ -87,7 +87,7 @@ No model volume is needed: the RPC worker is model-agnostic — the coordinator 
 ```yaml
 services:
   llama-rpc:
-    image: id0ntplaygam3s/rpc-b11869:latest
+    image: id0ntplaygam3s/rpc-b13721:latest
     container_name: llama-rpc-worker
     restart: unless-stopped
     ports:
@@ -112,12 +112,12 @@ Don't set `-ngl` together with `--fit on`: `--fit` chooses the layer/tensor spli
 
 Download the following on your Windows machine:
 
-### llama.cpp binaries (build 11869)
-Get from the [official llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) — for build 11869 (commit `d327bf1f0`) download the CUDA **12.4** Windows zips: `llama-b11869-bin-win-cuda-12.4-x64.zip` (server + GGML/llama DLLs) and `cudart-llama-bin-win-cuda-12.4-x64.zip` (NVIDIA runtime DLLs), or build from source:
+### llama.cpp binaries (build 13721)
+Get from the [official llama.cpp releases](https://github.com/ggml-org/llama.cpp/releases) — for build 13721 (commit `9835ebd03`) download the CUDA **12.4** Windows zips: `llama-b13721-bin-win-cuda-12.4-x64.zip` (server + GGML/llama DLLs) and `cudart-llama-bin-win-cuda-12.4-x64.zip` (NVIDIA runtime DLLs), or build from source:
 
 ```bash
 git clone https://github.com/ggml-org/llama.cpp
-cd llama.cpp && git checkout d327bf1f0
+cd llama.cpp && git checkout 9835ebd03
 cmake -B build -DGGML_CUDA=ON
 cmake --build build --config Release -j
 ```
@@ -262,7 +262,7 @@ The `compare` subcommand prints prompt and generation speeds per context size fo
 ## Building from source
 
 ```bash
-docker build -t rpc-b11869 .
+docker build -t rpc-b13721 .
 ```
 
 Or let GitHub Actions do it: PRs touching `Dockerfile` or `VERSION` build automatically
@@ -274,7 +274,7 @@ bumps the llama.cpp pin itself (newest upstream `b`-tag → PR → merge on gree
 
 - GPU memory is **not reserved** at startup — allocated only when a model is loaded, freed when unloaded
 - LAN-only deployment — no internet exposure, no reverse proxy
-- Compatible with Windows `llama-server.exe` build 11869 (commit `d327bf1f0`)
+- Compatible with Windows `llama-server.exe` build 13721 (commit `9835ebd03`)
 - With `--fit on`, `--tensor-split` is ignored or overridden. For manual placement use `--fit off` with `-ngl`, `--n-cpu-moe` or `-ot`.
 - Dual-GPU needs the RPC worker reachable on port 50052 before `llama-server` starts.
 
@@ -288,4 +288,4 @@ squash- or rebase-merged).
 
 PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE). Free for personal, hobby and other
 non-commercial use; commercial use requires a separate license from the licensor. The published
-Docker image (`id0ntplaygam3s/rpc-b11869`) is covered by the same license.
+Docker image (`id0ntplaygam3s/rpc-b13721`) is covered by the same license.
