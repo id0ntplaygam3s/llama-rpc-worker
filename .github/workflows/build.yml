@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - name: Checkout
@@ -78,3 +78,32 @@ jobs:
             exit 1
           fi
           echo "gate ok: no bare libcuda NEEDED"
+
+      # A GitHub release per published image, tagged with the VERSION pin,
+      # so the repo page shows the same build history as Docker Hub.
+      # Idempotent: re-publishing the same pin edits the existing release.
+      - name: Cut GitHub release for the pin
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          sha=$(gh api "repos/ggml-org/llama.cpp/commits/$TAG" --jq '.sha[:9]')
+          image="${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker"
+          rel="https://github.com/${{ github.repository }}/releases/tag/$TAG"
+          title="llama-rpc-worker $TAG"
+          notes="llama.cpp RPC worker image for llama.cpp build $TAG (commit $sha).
+
+          docker pull $image:$TAG
+
+          CUDA 12.4, NVIDIA Ampere (sm_86) only - see the README for hardware
+          requirements and usage. Upstream release notes:
+          https://github.com/ggml-org/llama.cpp/releases/tag/$TAG"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release edit "$TAG" --title "$title" --notes "$notes"
+            echo "release updated: $rel"
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" \
+              --title "$title" --notes "$notes"
+            echo "release created: $rel"
+          fi
