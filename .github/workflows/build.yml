@@ -4,11 +4,14 @@ on:
   push:
     branches: [master]
     paths: ['Dockerfile', 'VERSION']
+  pull_request:
+    paths: ['Dockerfile', 'VERSION']
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
@@ -22,6 +25,12 @@ jobs:
         id: version
         run: echo "tag=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
 
+      # Cheap gate before the ~30 min CUDA build: every live doc reference
+      # must be in lockstep with VERSION (AGENTS.md rule 1). Catches
+      # hand-edited drift; the weekly auto-update keeps them in sync itself.
+      - name: Docs lockstep gate
+        run: python3 scripts/bump-version.py --to "${{ steps.version.outputs.tag }}" --check
+
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
 
@@ -29,11 +38,15 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Login to Docker Hub
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      # PRs build for validation only (load into the daemon, no push);
+      # master pushes and manual dispatch publish. load is also what lets
+      # the sanity gate below docker cp the binary.
       - name: Build and push
         uses: docker/build-push-action@v5
         with:
@@ -42,7 +55,53 @@ jobs:
           platforms: linux/amd64
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          push: true
+          load: true
+          push: ${{ github.event_name != 'pull_request' }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:${{ steps.version.outputs.tag }}
+
+      # Rule 6 gate: the binary must carry no bare libcuda soname. readelf is
+      # not in the runtime image, so copy the binary out and read it on the
+      # host. The stubs-path entry (/usr/local/cuda/lib64/stubs/libcuda.so) is
+      # expected; a bare [libcuda.so]/[libcuda.so.1] NEEDED means the VMM
+      # driver-API user crept back in.
+      - name: Sanity gate - no bare libcuda NEEDED
+        run: |
+          image="${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:latest"
+          cid=$(docker create "$image")
+          docker cp "$cid:/usr/local/bin/ggml-rpc-server" /tmp/ggml-rpc-server
+          docker rm "$cid" > /dev/null
+          if readelf -d /tmp/ggml-rpc-server | grep -E '\[libcuda\.so(\.1)?\]'; then
+            echo "FAIL: bare libcuda soname in NEEDED (AGENTS.md rule 6)"
+            exit 1
+          fi
+          echo "gate ok: no bare libcuda NEEDED"
+
+      # Best-effort: keep the Docker Hub description in sync with the pin.
+      # The Hub API auth is fussy (JWT vs Basic); a failure here must not
+      # fail an otherwise good publish.
+      - name: Update Docker Hub description (best-effort)
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          repo="${DH_USER}/rpc-${TAG}"
+          desc="llama.cpp RPC server (ggml-rpc-server) built from tag ${TAG} - CUDA 12.4, NVIDIA Ampere sm_86 only. Pair it with Windows llama-server.exe of the same build (version lockstep); the worker listens on TCP 50052."
+          jwt=$(curl -sf -X POST https://hub.docker.com/v2/users/login/ \
+            -H 'Content-Type: application/json' \
+            -d "{\"username\": \"${DH_USER}\", \"password\": \"${DH_TOKEN}\"}" \
+            | jq -r '.token // empty') || true
+          if [ -n "$jwt" ]; then
+            auth="Authorization: Bearer ${jwt}"
+          else
+            auth="Authorization: Basic $(printf '%s' "${DH_USER}:${DH_TOKEN}" | base64 -w0)"
+          fi
+          curl -sf -X PATCH "https://hub.docker.com/v2/repositories/${repo}/" \
+            -H "$auth" -H 'Content-Type: application/json' \
+            -d "{\"description\": $(printf '%s' "$desc" | jq -Rs .)}" \
+            > /dev/null
+          echo "description updated for ${repo}"
