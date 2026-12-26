@@ -15,7 +15,8 @@
 
 - [ ] `python3 -m py_compile hw-metrics.py benchmark/bench.py benchmark/generate-charts.py` passes
 - [ ] If `Dockerfile` or `VERSION` changed: full `docker build` done, and post-build
-      `readelf -d` on `/usr/local/bin/ggml-rpc-server` shows no `libcuda` NEEDED entry
+      `readelf -d` (on the host, via `docker cp` — readelf is not in the runtime image)
+      shows no **bare** `libcuda.so`/`libcuda.so.1` NEEDED entry (stubs-path entry expected)
 - [ ] Docs updated if config, API or UI changed
 - [ ] Benchmark CSV/PNG changes: methodology unchanged or the matrix re-run; charts
       regenerated via `benchmark/generate-charts.py`

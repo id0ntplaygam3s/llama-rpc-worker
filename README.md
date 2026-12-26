@@ -265,8 +265,10 @@ The `compare` subcommand prints prompt and generation speeds per context size fo
 docker build -t rpc-b11869 .
 ```
 
-Or trigger a rebuild via GitHub Actions: pushes rebuild the image automatically only when
-`Dockerfile` or `VERSION` changes; use `workflow_dispatch` (Actions tab) for everything else.
+Or let GitHub Actions do it: PRs touching `Dockerfile` or `VERSION` build automatically
+(validation only), `master` pushes publish the image, and the weekly `auto-update` workflow
+bumps the llama.cpp pin itself (newest upstream `b`-tag → PR → merge on green). Use
+`workflow_dispatch` (Actions tab) for everything else.
 
 ## Notes
 

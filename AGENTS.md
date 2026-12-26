@@ -26,8 +26,17 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
 - `benchmark/` — `bench.py` (stdlib-only driver), `generate-charts.py` (matplotlib), bat runners,
   committed `results-*.csv` + chart PNGs. **The CSVs and PNGs are results data, not build artifacts** —
   regenerate charts via `generate-charts.py`; keep the `#` context headers when editing CSVs.
-- `.github/workflows/build.yml` — reads `VERSION`; pushes `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}`
-  to Docker Hub; fires on pushes touching `Dockerfile` or `VERSION` (or manual dispatch).
+- `.github/workflows/build.yml` — reads `VERSION`; builds on PRs touching `Dockerfile`/`VERSION`
+  (validation only), pushes `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}` to Docker Hub on
+  `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates; updates
+  the Docker Hub description (best-effort).
+- `.github/workflows/auto-update.yml` — weekly (Sunday) + manual dispatch: resolves the newest
+  upstream `b`-tag, rewrites the pin via `scripts/bump-version.py`, opens the bump PR on
+  `auto/bump`, squash-merges it when the PR build is green, then waits for the publish build.
+  The sanctioned external caller (rule 5).
+- `scripts/bump-version.py` — rewrites `VERSION` + every live doc reference when the pin moves
+  (`--to TAG --to-commit SHA`; `--check` is the drift gate build.yml runs; `--dry-run` previews).
+  Historical README lines (origin story, benchmark row) are guarded, not rewritten.
 - `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.gitignore` — repo standards added
   2026-12-24: contribution process, PR checklist, ignore rules (Python caches, bench.py scratch CSVs).
 - `LICENSE` — **PolyForm Noncommercial 1.0.0**. Non-commercial use only; don't suggest relicensing
@@ -39,13 +48,18 @@ There is no test suite, linter config, or package manifest. What exists:
 
 - `docker build -t rpc-b11869 .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
 - `python3 -m py_compile hw-metrics.py benchmark/bench.py benchmark/generate-charts.py` — cheap syntax check.
+- `python3 scripts/bump-version.py --to "$(cat VERSION)" --check` — docs-lockstep gate (what CI
+  runs); `--to <new-tag> --to-commit <sha> --dry-run` previews a pin bump.
 - `python3 benchmark/bench.py --help` / `compare a.csv b.csv` — harness sanity (compare needs a running
   llama-server only for actual benchmarking).
 - `python3 benchmark/generate-charts.py` — regenerates the two PNGs from the CSVs (needs matplotlib).
 - Post-build sanity (no GPU needed): `docker run --rm --entrypoint sh <image> -c 'ldd /usr/local/bin/ggml-rpc-server'`
-  — every lib must resolve, and `readelf -d` must show **no** `libcuda` NEEDED entry (hard rule 6).
-- CI fires only on pushes touching `Dockerfile` or `VERSION` (or manual dispatch) and pushes to Docker Hub —
-  **never trigger or simulate a push to master lightly**; those edits on master publish an image.
+  — every lib must resolve, and `readelf -d` (host-side, via `docker cp`; readelf is not in the
+  runtime image) must show no **bare** `libcuda.so`/`libcuda.so.1` NEEDED entry (hard rule 6; the
+  `/usr/local/cuda/lib64/stubs/libcuda.so` entry is expected). CI runs this gate automatically.
+- CI builds PRs touching `Dockerfile`/`VERSION` (validation only) and publishes to Docker Hub on
+  `master` pushes / manual dispatch / the weekly auto-update — **never trigger or simulate a push
+  to master lightly**; those edits on master publish an image.
 
 ## Before opening a PR
 
@@ -86,6 +100,7 @@ is enforced); resolve conversations before merging.
 | PR checklist | `.github/PULL_REQUEST_TEMPLATE.md` |
 | Benchmark results data | `benchmark/results-*.csv` + chart PNGs (regenerate via `generate-charts.py`) |
 | Working notes (findings, roadmap) | `../_discovery/` — outside the repo, never commit |
+| Pin-bump tooling | `scripts/bump-version.py` + `.github/workflows/auto-update.yml` |
 
 There is no `docs/` tree by design: for a 15-file repo, light-touch documentation was the agreed
 standard (2026-12-24 audit). Don't create one without the owner.
@@ -94,14 +109,18 @@ standard (2026-12-24 audit). Don't create one without the owner.
 
 The repo has no version, tags, releases, or changelog of its own (N/A by decision, 2026-12-24).
 "Release" means the CI Docker Hub publish: `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}`,
-triggered by pushes to `master` touching `Dockerfile`/`VERSION`, or by manual dispatch. Never tag,
-release, or trigger a publish without explicit owner approval.
+triggered by pushes to `master` touching `Dockerfile`/`VERSION`, by manual dispatch, or by the
+weekly `auto-update.yml` (bump PR → merge on green → publish). Never tag, release, or trigger a
+publish without explicit owner approval — the weekly auto-update publish is pre-approved
+(2026-12-26); anything else needs a fresh ask.
 
 ## Hard rules
 
 1. **Never bump the llama.cpp pin (`VERSION`) casually.** The pin must stay in lockstep with the Windows
    coordinator build, or RPC breaks. It is single-sourced from `VERSION` (Dockerfile clone + CI tags both
-   read it; FINDINGS F9, resolved 2026-12-24) — a bump means a rebuild, nothing else to edit.
+   read it; FINDINGS F9, resolved 2026-12-24) — but the live docs mention the pin too, so a bump
+   rewrites them via `scripts/bump-version.py` (exactly what `auto-update.yml` does weekly; the
+   historical README lines are guarded). A bump means a rebuild.
 2. **CUDA arch is sm_86 only** (`CMAKE_CUDA_ARCHITECTURES=86` in the Dockerfile, no PTX). The image
    does NOT run on RTX 40/50, H100, or A100 — don't write or "fix" docs claiming broader support
    (FINDINGS F1; README was corrected to match on 2026-12-24). Widening the arch list is an owner
@@ -112,7 +131,9 @@ release, or trigger a publish without explicit owner approval.
    Verification recipes that need a live llama-server are queued in `../_discovery/ROADMAP.md` §0.
 5. **No external service calls without asking** (GitHub API/releases, Docker Hub pulls, clones, …).
    The 2026-12-24 verification round and the standards work (history rewrite + standards PR) were
-   explicitly owner-approved; ask before the next round.
+   explicitly owner-approved; ask before the next round. Standing exception (owner-approved
+   2026-12-26): `auto-update.yml` queries the upstream releases API and Docker Hub once per run —
+   it is the sanctioned external caller, no per-run approval needed.
 6. **Keep the binary free of libcuda.** The build uses `-DGGML_CUDA_NO_VMM=ON` (2026-12-24, FINDINGS
    F6/V3): VMM is the only driver-API user and is de-facto unused by this workload, so the binary links
    no `CUDA::cuda_driver` at all; the driver is loaded at runtime by libcudart via
@@ -124,8 +145,14 @@ release, or trigger a publish without explicit owner approval.
    force-push (owner-gated; the 2026-12-24 rewrite force-push was explicitly approved). Linear
    history is enforced on `master`: PRs squash- or rebase-merge.
 
-## Known state (updated 2026-12-24)
+## Known state (updated 2026-12-26)
 
+- 2026-12-26: **auto-update landed** — `auto-update.yml` (weekly + dispatch) bumps the pin to the
+  newest upstream `b`-tag via `scripts/bump-version.py`, PRs on `auto/bump`, self-merges on a green
+  PR build, then waits for the publish. Owner-verified decisions: tracking line = newest `b`-tag
+  prerelease (stable `v*` not tracked); merge policy = auto-merge on green. build.yml gained a
+  `pull_request` build (no push), the docs-lockstep gate, the libcuda sanity gate, and a best-effort
+  Docker Hub description step.
 - 2026-12-24: **history rewrite landed** — message-only (26 subjects brought into the `<area>:`
   convention; opaque `(F#)`/`(V#)` suffixes dropped), 37 commits, final tree byte-identical;
   mirror backup kept outside the repo. Pre-rewrite SHAs (e.g. `0dc935a`) are gone — cite new ones.

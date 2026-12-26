@@ -33,13 +33,28 @@ If you changed `Dockerfile` or `VERSION`:
 ```bash
 docker build -t rpc-b11869 .
 docker run --rm --entrypoint sh rpc-b11869 -c 'ldd /usr/local/bin/ggml-rpc-server'
-docker run --rm --entrypoint sh rpc-b11869 -c 'readelf -d /usr/local/bin/ggml-rpc-server'
+# readelf is not in the runtime image - copy the binary out and read it on the host:
+cid=$(docker create rpc-b11869)
+docker cp "$cid:/usr/local/bin/ggml-rpc-server" /tmp/ggml-rpc-server
+docker rm "$cid" > /dev/null
+readelf -d /tmp/ggml-rpc-server | grep NEEDED
 ```
 
-Every library must resolve, and the `readelf -d` output must show **no** `libcuda`
-NEEDED entry (empty `grep -i libcuda` = pass). Note: pushes to `master` touching
-`Dockerfile`/`VERSION` publish the image to Docker Hub via CI — docs-only changes
-never trigger it.
+Every library must resolve, and no NEEDED entry may be a **bare** `libcuda.so` /
+`libcuda.so.1` soname (the `/usr/local/cuda/lib64/stubs/libcuda.so` entry is expected —
+it is the bundled stub, not the driver). `grep -i libcuda` is too loose: it matches
+`libcudart` and the stubs path. Note: CI builds PRs touching `Dockerfile`/`VERSION`
+(validation only) and publishes on `master` pushes — docs-only changes never publish.
+
+If you changed the pin (`VERSION`), the live docs must move with it:
+
+```bash
+python3 scripts/bump-version.py --to <new-tag> --to-commit <sha> --dry-run   # preview
+python3 scripts/bump-version.py --to "$(cat VERSION)" --check                # gate CI runs
+```
+
+The weekly `.github/workflows/auto-update.yml` does this automatically for the newest
+upstream `b`-tag (PR on `auto/bump` → merge on green → publish).
 
 For docs changes, check that relative links and anchors resolve.
 
