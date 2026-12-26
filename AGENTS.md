@@ -1,4 +1,4 @@
-# AGENTS.md — llama-rpc-worker
+# AGENTS.md — llama-rpc-worker-ampere
 
 Guidance for AI agents (and humans) working in this repo. Read `_discovery/` notes first if they
 exist: they live one level up, at `../_discovery/` (workspace root, outside the git repo):
@@ -17,7 +17,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
 
 - `VERSION` — **the single source of the llama.cpp pin** (e.g. `b13721`). The Dockerfile clones that
   tag; CI derives the published image tag from it (the Hub repo name is fixed:
-  `id0ntplaygam3s/llama-rpc-worker`). Bump it in exactly one place.
+  `id0ntplaygam3s/llama-rpc-worker-ampere`). Bump it in exactly one place.
 - `Dockerfile` — two-stage build (CUDA 12.4 devel → runtime). Builds with `-DGGML_CUDA_NO_VMM=ON` so
   the binary carries **no libcuda dependency** (hard rule 6); clones llama.cpp at the `VERSION` tag;
   builds only `ggml-rpc-server`. The old hand-written driver-API stub is gone — do not reintroduce it.
@@ -28,7 +28,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
   committed `results-*.csv` + chart PNGs. **The CSVs and PNGs are results data, not build artifacts** —
   regenerate charts via `generate-charts.py`; keep the `#` context headers when editing CSVs.
 - `.github/workflows/build.yml` — reads `VERSION`; builds on PRs touching `Dockerfile`/`VERSION`
-  (validation only), pushes `id0ntplaygam3s/llama-rpc-worker:{latest,<VERSION>}` to Docker Hub on
+  (validation only), pushes `id0ntplaygam3s/llama-rpc-worker-ampere:{latest,<VERSION>}` to Docker Hub on
   `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates; after a
   successful publish, cuts a GitHub release tagged with the pin (create-or-edit).
 - `.github/workflows/auto-update.yml` — weekly (Sunday) + manual dispatch: resolves the newest
@@ -47,7 +47,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
 
 There is no test suite, linter config, or package manifest. What exists:
 
-- `docker build -t llama-rpc-worker .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
+- `docker build -t llama-rpc-worker-ampere .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
 - `python3 -m py_compile hw-metrics.py benchmark/bench.py benchmark/generate-charts.py` — cheap syntax check.
 - `python3 scripts/bump-version.py --to "$(cat VERSION)" --check` — docs-lockstep gate (what CI
   runs); `--to <new-tag> --to-commit <sha> --dry-run` previews a pin bump.

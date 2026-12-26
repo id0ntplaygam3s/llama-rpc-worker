@@ -2,8 +2,8 @@
 
 Prebuilt Docker image of the llama.cpp RPC server with CUDA GPU acceleration, built from the same commit as the Windows `llama-server.exe` binary.
 
-[![CI](https://github.com/id0ntplaygam3s/llama-rpc-worker/actions/workflows/build.yml/badge.svg)](https://github.com/id0ntplaygam3s/llama-rpc-worker/actions/workflows/build.yml)
-[![Docker Pulls](https://img.shields.io/docker/pulls/id0ntplaygam3s/llama-rpc-worker)](https://hub.docker.com/r/id0ntplaygam3s/llama-rpc-worker)
+[![CI](https://github.com/id0ntplaygam3s/llama-rpc-worker-ampere/actions/workflows/build.yml/badge.svg)](https://github.com/id0ntplaygam3s/llama-rpc-worker-ampere/actions/workflows/build.yml)
+[![Docker Pulls](https://img.shields.io/docker/pulls/id0ntplaygam3s/llama-rpc-worker-ampere)](https://hub.docker.com/r/id0ntplaygam3s/llama-rpc-worker-ampere)
 [![llama.cpp b13721](https://img.shields.io/badge/llama.cpp-b13721-blue)](https://github.com/ggml-org/llama.cpp/releases/tag/b13721)
 [![license: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-green)](LICENSE)
 
@@ -15,11 +15,11 @@ Run the worker on a Linux machine with an NVIDIA Ampere (sm_86) GPU:
 
 ```bash
 docker run -d \
-  --name llama-rpc-worker \
+  --name llama-rpc-worker-ampere \
   --gpus all \
   --restart unless-stopped \
   -p 50052:50052 \
-  id0ntplaygam3s/llama-rpc-worker:latest \
+  id0ntplaygam3s/llama-rpc-worker-ampere:latest \
   -H 0.0.0.0 -p 50052
 ```
 
@@ -68,11 +68,11 @@ This Docker image runs on **NVIDIA Ampere sm_86 GPUs** — RTX 30-series and RTX
 ## Image
 
 ```
-id0ntplaygam3s/llama-rpc-worker:latest
+id0ntplaygam3s/llama-rpc-worker-ampere:latest
 ```
 
 Every publish is also tagged with its llama.cpp build (the repo's `VERSION` pin),
-e.g. `id0ntplaygam3s/llama-rpc-worker:b13721` — use that tag to pin a version.
+e.g. `id0ntplaygam3s/llama-rpc-worker-ampere:b13721` — use that tag to pin a version.
 Each one gets a matching [GitHub release](../../releases) documenting the build.
 
 ## Usage
@@ -81,11 +81,11 @@ Each one gets a matching [GitHub release](../../releases) documenting the build.
 
 ```bash
 docker run -d \
-  --name llama-rpc-worker \
+  --name llama-rpc-worker-ampere \
   --gpus all \
   --restart unless-stopped \
   -p 50052:50052 \
-  id0ntplaygam3s/llama-rpc-worker:latest \
+  id0ntplaygam3s/llama-rpc-worker-ampere:latest \
   -H 0.0.0.0 -p 50052
 ```
 
@@ -96,8 +96,8 @@ No model volume is needed: the RPC worker is model-agnostic — the coordinator 
 ```yaml
 services:
   llama-rpc:
-    image: id0ntplaygam3s/llama-rpc-worker:latest
-    container_name: llama-rpc-worker
+    image: id0ntplaygam3s/llama-rpc-worker-ampere:latest
+    container_name: llama-rpc-worker-ampere
     restart: unless-stopped
     ports:
       - "50052:50052"
@@ -271,7 +271,7 @@ The `compare` subcommand prints prompt and generation speeds per context size fo
 ## Building from source
 
 ```bash
-docker build -t llama-rpc-worker .
+docker build -t llama-rpc-worker-ampere .
 ```
 
 Or let GitHub Actions do it: PRs touching `Dockerfile` or `VERSION` build automatically
@@ -297,4 +297,4 @@ squash- or rebase-merged).
 
 PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE). Free for personal, hobby and other
 non-commercial use; commercial use requires a separate license from the licensor. The published
-Docker image (`id0ntplaygam3s/llama-rpc-worker`) is covered by the same license.
+Docker image (`id0ntplaygam3s/llama-rpc-worker-ampere`) is covered by the same license.
