@@ -29,8 +29,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
   regenerate charts via `generate-charts.py`; keep the `#` context headers when editing CSVs.
 - `.github/workflows/build.yml` — reads `VERSION`; builds on PRs touching `Dockerfile`/`VERSION`
   (validation only), pushes `id0ntplaygam3s/llama-rpc-worker:{latest,<VERSION>}` to Docker Hub on
-  `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates; updates
-  the Docker Hub description (best-effort).
+  `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates.
 - `.github/workflows/auto-update.yml` — weekly (Sunday) + manual dispatch: resolves the newest
   upstream `b`-tag, rewrites the pin via `scripts/bump-version.py`, opens the bump PR on
   `auto/bump`, squash-merges it when the PR build is green, then waits for the publish build.
@@ -148,6 +147,10 @@ publish without explicit owner approval — the weekly auto-update publish is pr
 
 ## Known state (updated 2026-12-26)
 
+- 2026-12-26: **Hub description step dropped** — the best-effort step failed on every run:
+  Hub v2 wants `full_description`, not `description` (auth was fine all along: basic-auth
+  PATCH with `full_description` = 200). The repo description is set manually on Hub;
+  `README.md` mirrors it in-repo.
 - 2026-12-26: **auto-update landed** — `auto-update.yml` (weekly + dispatch) bumps the pin to the
   newest upstream `b`-tag via `scripts/bump-version.py`, PRs on `auto/bump`, self-merges on a green
   PR build, then waits for the publish. Owner-verified decisions: tracking line = newest `b`-tag
