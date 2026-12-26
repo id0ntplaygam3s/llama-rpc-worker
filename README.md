@@ -2,6 +2,11 @@
 
 Prebuilt Docker image of the llama.cpp RPC server with CUDA GPU acceleration, built from the same commit as the Windows `llama-server.exe` binary.
 
+[![CI](https://github.com/id0ntplaygam3s/llama-rpc-worker/actions/workflows/build.yml/badge.svg)](https://github.com/id0ntplaygam3s/llama-rpc-worker/actions/workflows/build.yml)
+[![Docker Pulls](https://img.shields.io/docker/pulls/id0ntplaygam3s/llama-rpc-worker)](https://hub.docker.com/r/id0ntplaygam3s/llama-rpc-worker)
+[![llama.cpp b13721](https://img.shields.io/badge/llama.cpp-b13721-blue)](https://github.com/ggml-org/llama.cpp/releases/tag/b13721)
+[![license: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-green)](LICENSE)
+
 Applies to: llama.cpp build `b13721` (commit `9835ebd03`) · CUDA 12.4 · NVIDIA Ampere sm_86 GPUs only — see [Hardware requirements](#hardware-requirements).
 
 ## Quick start
