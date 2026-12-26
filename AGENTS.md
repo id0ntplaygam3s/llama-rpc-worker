@@ -150,6 +150,15 @@ release) is pre-approved (2026-12-26); anything else needs a fresh ask.
 
 ## Known state (updated 2026-12-26)
 
+- 2026-12-26: **rename complete + Hub metadata set** — GitHub and Hub repos are both now
+  `llama-rpc-worker-ampere` (GitHub rename = free redirects; Hub has no rename feature, so the
+  CI push auto-created the new repo and the old `llama-rpc-worker` was deleted). Hub
+  `description` + `full_description` were set via the API: the `DOCKERHUB_TOKEN` PAT was
+  temporarily upgraded in place to "Repo Read, Write, Delete" (`repo:admin` — the only level
+  allowing metadata writes; Hub PAT permissions are editable and the token value never
+  changes), then reverted to "Repo Read & Write" (least privilege; CI push re-verified).
+  Future Hub metadata edits need the bump again. The metadata lives on Hub only; `README.md`
+  mirrors it in-repo.
 - 2026-12-26: **README badges + GitHub releases** — badge block (CI, Docker Pulls, pin version,
   license) mirroring the waypoint style; `build.yml` now cuts a GitHub release tagged with the
   VERSION pin after every publish (owner-approved; supersedes the "no releases" decision).
