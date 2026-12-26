@@ -14,7 +14,7 @@ docker run -d \
   --gpus all \
   --restart unless-stopped \
   -p 50052:50052 \
-  id0ntplaygam3s/rpc-b13721:latest \
+  id0ntplaygam3s/llama-rpc-worker:latest \
   -H 0.0.0.0 -p 50052
 ```
 
@@ -63,8 +63,11 @@ This Docker image runs on **NVIDIA Ampere sm_86 GPUs** — RTX 30-series and RTX
 ## Image
 
 ```
-id0ntplaygam3s/rpc-b13721:latest
+id0ntplaygam3s/llama-rpc-worker:latest
 ```
+
+Every publish is also tagged with its llama.cpp build (the repo's `VERSION` pin),
+e.g. `id0ntplaygam3s/llama-rpc-worker:b13721` — use that tag to pin a version.
 
 ## Usage
 
@@ -76,7 +79,7 @@ docker run -d \
   --gpus all \
   --restart unless-stopped \
   -p 50052:50052 \
-  id0ntplaygam3s/rpc-b13721:latest \
+  id0ntplaygam3s/llama-rpc-worker:latest \
   -H 0.0.0.0 -p 50052
 ```
 
@@ -87,7 +90,7 @@ No model volume is needed: the RPC worker is model-agnostic — the coordinator 
 ```yaml
 services:
   llama-rpc:
-    image: id0ntplaygam3s/rpc-b13721:latest
+    image: id0ntplaygam3s/llama-rpc-worker:latest
     container_name: llama-rpc-worker
     restart: unless-stopped
     ports:
@@ -262,7 +265,7 @@ The `compare` subcommand prints prompt and generation speeds per context size fo
 ## Building from source
 
 ```bash
-docker build -t rpc-b13721 .
+docker build -t llama-rpc-worker .
 ```
 
 Or let GitHub Actions do it: PRs touching `Dockerfile` or `VERSION` build automatically
@@ -288,4 +291,4 @@ squash- or rebase-merged).
 
 PolyForm Noncommercial License 1.0.0 — see [LICENSE](LICENSE). Free for personal, hobby and other
 non-commercial use; commercial use requires a separate license from the licensor. The published
-Docker image (`id0ntplaygam3s/rpc-b13721`) is covered by the same license.
+Docker image (`id0ntplaygam3s/llama-rpc-worker`) is covered by the same license.

@@ -20,7 +20,8 @@ jobs:
         uses: actions/checkout@v4
 
       # VERSION is the single source for the llama.cpp pin: the Dockerfile
-      # reads it too (COPY + clone), and the image name/tags derive from it.
+      # reads it too (COPY + clone), and the published image tag derives from
+      # it (the Hub repo name is fixed: llama-rpc-worker).
       - name: Read version
         id: version
         run: echo "tag=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
@@ -58,8 +59,8 @@ jobs:
           load: true
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:${{ steps.version.outputs.tag }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker:${{ steps.version.outputs.tag }}
 
       # Rule 6 gate: the binary must carry no bare libcuda soname. readelf is
       # not in the runtime image, so copy the binary out and read it on the
@@ -68,7 +69,7 @@ jobs:
       # driver-API user crept back in.
       - name: Sanity gate - no bare libcuda NEEDED
         run: |
-          image="${{ secrets.DOCKERHUB_USERNAME }}/rpc-${{ steps.version.outputs.tag }}:latest"
+          image="${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker:latest"
           cid=$(docker create "$image")
           docker cp "$cid:/usr/local/bin/ggml-rpc-server" /tmp/ggml-rpc-server
           docker rm "$cid" > /dev/null
@@ -89,7 +90,7 @@ jobs:
           DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          repo="${DH_USER}/rpc-${TAG}"
+          repo="${DH_USER}/llama-rpc-worker"
           desc="llama.cpp RPC server (ggml-rpc-server) built from tag ${TAG} - CUDA 12.4, NVIDIA Ampere sm_86 only. Pair it with Windows llama-server.exe of the same build (version lockstep); the worker listens on TCP 50052."
           jwt=$(curl -sf -X POST https://hub.docker.com/v2/users/login/ \
             -H 'Content-Type: application/json' \
