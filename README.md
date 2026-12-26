@@ -73,6 +73,7 @@ id0ntplaygam3s/llama-rpc-worker:latest
 
 Every publish is also tagged with its llama.cpp build (the repo's `VERSION` pin),
 e.g. `id0ntplaygam3s/llama-rpc-worker:b13721` — use that tag to pin a version.
+Each one gets a matching [GitHub release](../../releases) documenting the build.
 
 ## Usage
 

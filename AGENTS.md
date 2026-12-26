@@ -29,7 +29,8 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
   regenerate charts via `generate-charts.py`; keep the `#` context headers when editing CSVs.
 - `.github/workflows/build.yml` — reads `VERSION`; builds on PRs touching `Dockerfile`/`VERSION`
   (validation only), pushes `id0ntplaygam3s/llama-rpc-worker:{latest,<VERSION>}` to Docker Hub on
-  `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates.
+  `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates; after a
+  successful publish, cuts a GitHub release tagged with the pin (create-or-edit).
 - `.github/workflows/auto-update.yml` — weekly (Sunday) + manual dispatch: resolves the newest
   upstream `b`-tag, rewrites the pin via `scripts/bump-version.py`, opens the bump PR on
   `auto/bump`, squash-merges it when the PR build is green, then waits for the publish build.
@@ -107,12 +108,14 @@ standard (2026-12-24 audit). Don't create one without the owner.
 
 ## Releases
 
-The repo has no version, tags, releases, or changelog of its own (N/A by decision, 2026-12-24).
-"Release" means the CI Docker Hub publish: `id0ntplaygam3s/llama-rpc-worker:{latest,<VERSION>}`,
-triggered by pushes to `master` touching `Dockerfile`/`VERSION`, by manual dispatch, or by the
-weekly `auto-update.yml` (bump PR → merge on green → publish). Never tag, release, or trigger a
-publish without explicit owner approval — the weekly auto-update publish is pre-approved
-(2026-12-26); anything else needs a fresh ask.
+Every Docker Hub publish also cuts a **GitHub release tagged with the VERSION pin** (e.g.
+`b13721`), created by `build.yml` after a successful publish — create-or-edit, so re-publishing
+the same pin updates the release instead of failing. Owner-approved 2026-12-26; this supersedes
+the 2026-12-24 "no releases of its own" decision (there is still no changelog or repo-internal
+versioning). The publish itself is triggered by pushes to `master` touching `Dockerfile`/`VERSION`,
+by manual dispatch, or by the weekly `auto-update.yml` (bump PR → merge on green → publish).
+Never trigger a publish without explicit owner approval — the weekly auto-update publish (and its
+release) is pre-approved (2026-12-26); anything else needs a fresh ask.
 
 ## Hard rules
 
@@ -147,6 +150,9 @@ publish without explicit owner approval — the weekly auto-update publish is pr
 
 ## Known state (updated 2026-12-26)
 
+- 2026-12-26: **README badges + GitHub releases** — badge block (CI, Docker Pulls, pin version,
+  license) mirroring the waypoint style; `build.yml` now cuts a GitHub release tagged with the
+  VERSION pin after every publish (owner-approved; supersedes the "no releases" decision).
 - 2026-12-26: **Hub description step dropped** — the best-effort step failed on every run:
   Hub v2 wants `full_description`, not `description` (auth was fine all along: basic-auth
   PATCH with `full_description` = 200). The repo description is set manually on Hub;
