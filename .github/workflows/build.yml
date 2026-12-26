@@ -21,7 +21,7 @@ jobs:
 
       # VERSION is the single source for the llama.cpp pin: the Dockerfile
       # reads it too (COPY + clone), and the published image tag derives from
-      # it (the Hub repo name is fixed: llama-rpc-worker).
+      # it (the Hub repo name is fixed: llama-rpc-worker-ampere).
       - name: Read version
         id: version
         run: echo "tag=$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
@@ -59,8 +59,8 @@ jobs:
           load: true
           push: ${{ github.event_name != 'pull_request' }}
           tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker:latest
-            ${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker:${{ steps.version.outputs.tag }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker-ampere:latest
+            ${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker-ampere:${{ steps.version.outputs.tag }}
 
       # Rule 6 gate: the binary must carry no bare libcuda soname. readelf is
       # not in the runtime image, so copy the binary out and read it on the
@@ -69,7 +69,7 @@ jobs:
       # driver-API user crept back in.
       - name: Sanity gate - no bare libcuda NEEDED
         run: |
-          image="${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker:latest"
+          image="${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker-ampere:latest"
           cid=$(docker create "$image")
           docker cp "$cid:/usr/local/bin/ggml-rpc-server" /tmp/ggml-rpc-server
           docker rm "$cid" > /dev/null
@@ -89,9 +89,9 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           sha=$(gh api "repos/ggml-org/llama.cpp/commits/$TAG" --jq '.sha[:9]')
-          image="${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker"
+          image="${{ secrets.DOCKERHUB_USERNAME }}/llama-rpc-worker-ampere"
           rel="https://github.com/${{ github.repository }}/releases/tag/$TAG"
-          title="llama-rpc-worker $TAG"
+          title="llama-rpc-worker-ampere $TAG"
           notes="llama.cpp RPC worker image for llama.cpp build $TAG (commit $sha).
 
           docker pull $image:$TAG
