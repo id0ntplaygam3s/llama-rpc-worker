@@ -16,7 +16,8 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
 ## Layout
 
 - `VERSION` — **the single source of the llama.cpp pin** (e.g. `b13721`). The Dockerfile clones that
-  tag; CI derives the image name/tags from it. Bump it in exactly one place.
+  tag; CI derives the published image tag from it (the Hub repo name is fixed:
+  `id0ntplaygam3s/llama-rpc-worker`). Bump it in exactly one place.
 - `Dockerfile` — two-stage build (CUDA 12.4 devel → runtime). Builds with `-DGGML_CUDA_NO_VMM=ON` so
   the binary carries **no libcuda dependency** (hard rule 6); clones llama.cpp at the `VERSION` tag;
   builds only `ggml-rpc-server`. The old hand-written driver-API stub is gone — do not reintroduce it.
@@ -27,7 +28,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
   committed `results-*.csv` + chart PNGs. **The CSVs and PNGs are results data, not build artifacts** —
   regenerate charts via `generate-charts.py`; keep the `#` context headers when editing CSVs.
 - `.github/workflows/build.yml` — reads `VERSION`; builds on PRs touching `Dockerfile`/`VERSION`
-  (validation only), pushes `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}` to Docker Hub on
+  (validation only), pushes `id0ntplaygam3s/llama-rpc-worker:{latest,<VERSION>}` to Docker Hub on
   `master` pushes or manual dispatch; runs the docs-lockstep and libcuda sanity gates; updates
   the Docker Hub description (best-effort).
 - `.github/workflows/auto-update.yml` — weekly (Sunday) + manual dispatch: resolves the newest
@@ -46,7 +47,7 @@ TCP 50052; coordinator on Windows with `--rpc <worker>:50052`. A Windows monitor
 
 There is no test suite, linter config, or package manifest. What exists:
 
-- `docker build -t rpc-b13721 .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
+- `docker build -t llama-rpc-worker .` — full image build (~30+ min, CUDA compile; no GPU needed to build).
 - `python3 -m py_compile hw-metrics.py benchmark/bench.py benchmark/generate-charts.py` — cheap syntax check.
 - `python3 scripts/bump-version.py --to "$(cat VERSION)" --check` — docs-lockstep gate (what CI
   runs); `--to <new-tag> --to-commit <sha> --dry-run` previews a pin bump.
@@ -108,7 +109,7 @@ standard (2026-12-24 audit). Don't create one without the owner.
 ## Releases
 
 The repo has no version, tags, releases, or changelog of its own (N/A by decision, 2026-12-24).
-"Release" means the CI Docker Hub publish: `id0ntplaygam3s/rpc-<VERSION>:{latest,<VERSION>}`,
+"Release" means the CI Docker Hub publish: `id0ntplaygam3s/llama-rpc-worker:{latest,<VERSION>}`,
 triggered by pushes to `master` touching `Dockerfile`/`VERSION`, by manual dispatch, or by the
 weekly `auto-update.yml` (bump PR → merge on green → publish). Never tag, release, or trigger a
 publish without explicit owner approval — the weekly auto-update publish is pre-approved
