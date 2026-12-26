@@ -78,31 +78,3 @@ jobs:
             exit 1
           fi
           echo "gate ok: no bare libcuda NEEDED"
-
-      # Best-effort: keep the Docker Hub description in sync with the pin.
-      # The Hub API auth is fussy (JWT vs Basic); a failure here must not
-      # fail an otherwise good publish.
-      - name: Update Docker Hub description (best-effort)
-        if: github.event_name != 'pull_request'
-        continue-on-error: true
-        env:
-          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          repo="${DH_USER}/llama-rpc-worker"
-          desc="llama.cpp RPC server (ggml-rpc-server) built from tag ${TAG} - CUDA 12.4, NVIDIA Ampere sm_86 only. Pair it with Windows llama-server.exe of the same build (version lockstep); the worker listens on TCP 50052."
-          jwt=$(curl -sf -X POST https://hub.docker.com/v2/users/login/ \
-            -H 'Content-Type: application/json' \
-            -d "{\"username\": \"${DH_USER}\", \"password\": \"${DH_TOKEN}\"}" \
-            | jq -r '.token // empty') || true
-          if [ -n "$jwt" ]; then
-            auth="Authorization: Bearer ${jwt}"
-          else
-            auth="Authorization: Basic $(printf '%s' "${DH_USER}:${DH_TOKEN}" | base64 -w0)"
-          fi
-          curl -sf -X PATCH "https://hub.docker.com/v2/repositories/${repo}/" \
-            -H "$auth" -H 'Content-Type: application/json' \
-            -d "{\"description\": $(printf '%s' "$desc" | jq -Rs .)}" \
-            > /dev/null
-          echo "description updated for ${repo}"
